@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 운세 확인하기</title>
+    <!-- Tailwind CSS 불러오기 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 가독성이 뛰어난 한국어 웹폰트 (Noto Sans KR) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FAF6EE; /* 눈이 편안한 따뜻한 크림색 배경 */
+            color: #1E293B; /* 선명한 짙은 남색 먹빛 글씨 */
+            font-size: 20px; /* 시니어 친화적 큰 기본 글씨 */
+            line-height: 1.65;
+            word-break: keep-all; /* 한국어 단어 단위 줄바꿈으로 가독성 극대화 */
+        }
+
+        /* 선택 상자(드롭다운) 화살표 커스텀 및 터치 영역 확대 */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.3em;
+        }
+
+        /* 부드러운 화면 전환 애니메이션 */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-6 px-4 flex flex-col items-center justify-start">
+
+    <!-- 중앙 카드형 전체 컨테이너 (최대 너비 520px) -->
+    <main class="w-full max-w-[520px] bg-white rounded-3xl shadow-xl border-2 border-[#EADBC8] overflow-hidden">
+        
+        <!-- 상단 헤더 영역 -->
+        <header class="bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white px-6 py-7 text-center">
+            <div id="today-date-badge" class="inline-block bg-white/20 text-white font-bold text-[18px] px-4 py-1.5 rounded-full mb-3">
+                오늘 날짜 불러오는 중...
+            </div>
+            <h1 class="text-[28px] sm:text-[32px] font-black tracking-tight leading-snug">
+                🍀 오늘의 기분 좋은 운세
+            </h1>
+            <p class="text-[19px] text-teal-50 mt-2 font-medium">
+                나의 띠와 생년월일을 골라<br>오늘 하루의 따뜻한 응원 메시지를 확인해 보세요!
+            </p>
+        </header>
+
+        <!-- 안내 및 오류 알림 메시지 박스 (기본 숨김) -->
+        <div id="alert-box" class="hidden mx-5 mt-5 p-4 rounded-2xl bg-orange-50 border-2 border-[#EA580C] text-[#9A3412] font-bold text-[19px] text-center shadow-sm" role="alert">
+            <span id="alert-message">안내 문구</span>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- [화면 1] 띠 및 생년월일 입력 영역 -->
+        <!-- ========================================== -->
+        <section id="input-section" class="p-6 sm:p-7 space-y-8 fade-in">
+            
+            <!-- 1단계: 나의 띠 선택 -->
+            <div>
+                <div class="flex items-center gap-2.5 mb-2">
+                    <span class="bg-[#EA580C] text-white font-black text-[18px] px-3.5 py-1 rounded-xl">1단계</span>
+                    <h2 class="text-[24px] font-extrabold text-[#0F172A]">나의 띠를 눌러주세요</h2>
+                </div>
+                <p class="text-[18px] text-slate-600 mb-4">
+                    아래 그림 중 나의 띠를 손가락으로 콕 눌러보세요.<br>
+                    <span class="text-[#0F766E] font-bold">(출생 연도를 먼저 고르시면 띠가 자동으로 선택돼요!)</span>
+                </p>
+
+                <!-- 12지신 3열 격자 버튼 -->
+                <div id="zodiac-grid" class="grid grid-cols-3 gap-3">
+                    <!-- 자바스크립트로 12지신 버튼 생성 -->
+                </div>
+            </div>
+
+            <hr class="border-t-2 border-dashed border-slate-200">
+
+            <!-- 2단계: 생년월일 선택 -->
+            <div>
+                <div class="flex items-center gap-2.5 mb-2">
+                    <span class="bg-[#0F766E] text-white font-black text-[18px] px-3.5 py-1 rounded-xl">2단계</span>
+                    <h2 class="text-[24px] font-extrabold text-[#0F172A]">태어난 날을 골라주세요</h2>
+                </div>
+                <p class="text-[18px] text-slate-600 mb-4">
+                    네모 칸을 눌러 출생 연도, 월, 일을 차례대로 선택해 주세요.
+                </p>
+
+                <div class="space-y-4">
+                    <!-- 출생 연도 선택 -->
+                    <div>
+                        <label for="birth-year" class="block text-[20px] font-bold text-slate-800 mb-1.5">
+                            📅 출생 연도
+                        </label>
+                        <select id="birth-year" class="w-full h-[62px] px-4 text-[21px] font-bold text-[#0F172A] bg-[#FAF6EE] border-2 border-slate-300 rounded-2xl focus:border-[#0F766E] focus:outline-none">
+                            <option value="">출생 연도를 선택하세요</option>
+                        </select>
+                    </div>
+
+                    <!-- 태어난 월 / 태어난 일 2열 배치 -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="birth-month" class="block text-[20px] font-bold text-slate-800 mb-1.5">
+                                🌙 태어난 월
+                            </label>
+                            <select id="birth-month" class="w-full h-[62px] px-4 text-[21px] font-bold text-[#0F172A] bg-[#FAF6EE] border-2 border-slate-300 rounded-2xl focus:border-[#0F766E] focus:outline-none">
+                                <option value="">월 선택</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="birth-day" class="block text-[20px] font-bold text-slate-800 mb-1.5">
+                                ☀️ 태어난 일
+                            </label>
+                            <select id="birth-day" class="w-full h-[62px] px-4 text-[21px] font-bold text-[#0F172A] bg-[#FAF6EE] border-2 border-slate-300 rounded-2xl focus:border-[#0F766E] focus:outline-none">
+                                <option value="">일 선택</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 실행 버튼 -->
+            <div class="pt-2">
+                <button id="check-fortune-btn" type="button" class="w-full py-5 px-6 bg-[#EA580C] hover:bg-[#C2410C] active:scale-[0.98] text-white text-[24px] font-black rounded-2xl shadow-lg transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>✨ 내 오늘의 운세 확인하기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- [화면 2] 오늘의 운세 결과 영역 -->
+        <!-- ========================================== -->
+        <section id="result-section" class="hidden p-6 sm:p-7 space-y-6 fade-in">
+            
+            <!-- 사용자 요약 배너 -->
+            <div class="bg-[#FAF6EE] border-2 border-[#EADBC8] rounded-2xl p-5 text-center">
+                <div id="result-zodiac-emoji" class="text-[48px] leading-none mb-2">🐯</div>
+                <h2 id="result-user-title" class="text-[25px] font-black text-[#0F172A]">
+                    1968년 5월 10일생 원숭이띠님
+                </h2>
+                <p class="text-[19px] text-[#0F766E] font-bold mt-1">
+                    오늘도 활기차고 행복한 하루가 기다리고 있어요!
+                </p>
+            </div>
+
+            <!-- 1. 오늘의 총운 카드 -->
+            <article class="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-2.5">
+                    <span class="text-[28px]">🌟</span>
+                    <h3 class="text-[23px] font-black text-amber-900">오늘의 총운</h3>
+                </div>
+                <p id="result-overall" class="text-[20px] text-slate-800 leading-relaxed font-medium">
+                    총운 내용이 여기에 표시됩니다.
+                </p>
+            </article>
+
+            <!-- 2. 오늘의 건강운 카드 -->
+            <article class="bg-teal-50/70 border-2 border-teal-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-2.5">
+                    <span class="text-[28px]">🌿</span>
+                    <h3 class="text-[23px] font-black text-teal-900">오늘의 건강운</h3>
+                </div>
+                <p id="result-health" class="text-[20px] text-slate-800 leading-relaxed font-medium">
+                    건강운 내용이 여기에 표시됩니다.
+                </p>
+            </article>
+
+            <!-- 3. 오늘의 재물운 카드 -->
+            <article class="bg-orange-50/70 border-2 border-orange-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-2.5">
+                    <span class="text-[28px]">💰</span>
+                    <h3 class="text-[23px] font-black text-orange-900">오늘의 재물운</h3>
+                </div>
+                <p id="result-wealth" class="text-[20px] text-slate-800 leading-relaxed font-medium">
+                    재물운 내용이 여기에 표시됩니다.
+                </p>
+            </article>
+
+            <!-- 4. 오늘의 행운 포인트 카드 -->
+            <article class="bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <span class="text-[28px]">🎁</span>
+                    <h3 class="text-[23px] font-black text-indigo-900">오늘의 행운 포인트</h3>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-center">
+                    <div class="bg-white rounded-xl p-3.5 border border-indigo-100">
+                        <div class="text-[17px] text-slate-500 font-bold mb-1">행운의 색깔</div>
+                        <div id="result-lucky-color" class="text-[22px] font-black text-indigo-900">따뜻한 노랑</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3.5 border border-indigo-100">
+                        <div class="text-[17px] text-slate-500 font-bold mb-1">행운의 숫자</div>
+                        <div id="result-lucky-number" class="text-[22px] font-black text-indigo-900">7번</div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 결과 화면 하단 버튼 묶음 -->
+            <div class="pt-3 space-y-3.5">
+                <!-- 운세 글자 복사하기 버튼 -->
+                <button id="copy-result-btn" type="button" class="w-full py-5 px-6 bg-[#0F766E] hover:bg-[#115E59] active:scale-[0.98] text-white text-[22px] font-black rounded-2xl shadow-md transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>📋 운세 글자 복사하기</span>
+                </button>
+
+                <!-- 처음으로 돌아가기 버튼 -->
+                <button id="reset-btn" type="button" class="w-full py-4 px-6 bg-slate-200 hover:bg-slate-300 active:scale-[0.98] text-slate-800 text-[21px] font-extrabold rounded-2xl transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>🔄 처음으로 돌아가기 (다시 선택하기)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 하단 실습 안내 푸터 -->
+        <footer class="bg-slate-50 border-t border-slate-200 px-6 py-4 text-center text-[16px] text-slate-500 font-medium">
+            스마트폰 활용 실습용 · 오늘도 즐겁고 건강한 하루 보내세요!
+        </footer>
+    </main>
+
+    <!-- 복사 완료 안내 모달(팝업 창) -->
+    <div id="copy-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-[420px] w-full p-7 text-center shadow-2xl border-2 border-[#0F766E] fade-in">
+            <div class="text-[52px] mb-2">✅</div>
+            <h3 class="text-[25px] font-black text-[#0F172A] mb-2">복사되었습니다!</h3>
+            <p class="text-[20px] text-slate-700 font-medium leading-relaxed mb-6">
+                카카오톡 대화창을 길게 눌러<br>
+                <span class="text-[#0F766E] font-extrabold">'붙여넣기'</span>를 해보세요.<br>
+                가족이나 친구에게 오늘의 운세를 나눌 수 있어요!
+            </p>
+            <button id="close-modal-btn" type="button" class="w-full py-4 bg-[#0F766E] hover:bg-[#115E59] text-white text-[22px] font-black rounded-2xl shadow-md cursor-pointer">
+                확인했어요
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 기초 데이터 정의 (100% 한국어 구성)
+        // ==========================================
+        const ZODIAC_LIST = [
+            { id: 'rat', name: '쥐띠', emoji: '🐭' },
+            { id: 'ox', name: '소띠', emoji: '🐮' },
+            { id: 'tiger', name: '호랑이띠', emoji: '🐯' },
+            { id: 'rabbit', name: '토끼띠', emoji: '🐰' },
+            { id: 'dragon', name: '용띠', emoji: '🐲' },
+            { id: 'snake', name: '뱀띠', emoji: '🐍' },
+            { id: 'horse', name: '말띠', emoji: '🐴' },
+            { id: 'sheep', name: '양띠', emoji: '🐑' },
+            { id: 'monkey', name: '원숭이띠', emoji: '🐵' },
+            { id: 'rooster', name: '닭띠', emoji: '🐔' },
+            { id: 'dog', name: '개띠', emoji: '🐶' },
+            { id: 'pig', name: '돼지띠', emoji: '🐷' }
+        ];
+
+        // 다정하고 따뜻한 해요체 운세 문구 모음
+        const OVERALL_MESSAGES = [
+            "오늘은 마음먹은 일이 술술 풀리는 기분 좋은 날이에요. 평소 미뤄두었던 작은 일부터 차근차근 시작해 보시면 뿌듯한 성취감을 느끼실 거예요.",
+            "주변 사람들과 따뜻한 정을 나누기 좋은 하루예요. 반가운 지인에게 먼저 안부 인사를 건네보시면 기분 좋은 소식이 돌아올 거예요.",
+            "차분하고 안정된 기운이 가득한 날이에요. 서두르지 않고 여유로운 마음으로 하루를 보내시면 뜻밖의 보람찬 순간을 만나게 됩니다.",
+            "새로운 배움이나 시도에 행운이 따르는 날이에요. 오늘 배우시는 디지털 활용법도 금방 내 것으로 만드실 수 있으니 자신감을 가지세요!",
+            "그동안 성실하게 쌓아온 노력의 결실이 조금씩 빛을 발하는 하루예요. 스스로를 칭찬해 주시면서 밝은 미소로 하루를 채워보세요.",
+            "막혔던 일에 시원한 해결책이 보이는 상쾌한 날이에요. 긍정적인 마음으로 주변을 둘러보시면 작지만 확실한 행복이 곳곳에 숨어 있답니다.",
+            "귀인의 도움이 함께하는 복된 하루예요. 혼자 고민하기보다 가족이나 이웃과 이야기를 나누면 훨씬 좋은 지혜를 얻으실 수 있어요.",
+            "오늘 하루는 당신이 주인공이에요! 어깨를 활짝 펴고 당당하게 걸어가시면 좋은 기운이 자석처럼 따라올 거예요."
+        ];
+
+        const HEALTH_MESSAGES = [
+            "아침에 일어나 따뜻한 물 한 잔을 천천히 마셔보세요. 몸속 순환이 부드러워져 하루 종일 가뿐한 컨디션을 유지할 수 있어요.",
+            "스마트폰이나 화면을 오래 보신 뒤에는 잠시 눈을 감고 먼 곳을 바라봐 주세요. 목과 어깨를 가볍게 돌려주시면 피로가 싹 풀립니다.",
+            "오늘은 햇살을 받으며 20분 정도 가볍게 산책해 보시는 건 어떨까요? 기분 전환은 물론 다리 근력 건강에도 아주 좋은 보약이 됩니다.",
+            "식사하실 때 평소보다 조금 더 천천히 꼭꼭 씹어 드셔보세요. 속이 한결 편안해지고 오후 시간에도 나른함 없이 활력이 넘칠 거예요.",
+            "환절기 체온 유지가 중요한 때예요. 얇은 겉옷을 챙기시고, 잠자리에 들기 전 따뜻한 차 한 잔으로 몸을 포근하게 녹여주세요.",
+            "가벼운 손뼉 치기와 기지개 켜기로 하루를 열어보세요. 손끝을 자극하면 혈액순환이 좋아지고 머리가 맑아지는 효과가 있답니다.",
+            "오늘은 무리한 활동보다 충분한 휴식이 보약인 날이에요. 밤에는 일찍 잠자리에 들어 깊고 편안한 숙면을 취해보세요."
+        ];
+
+        const WEALTH_MESSAGES = [
+            "불필요한 지출을 줄이고 알뜰하게 챙기는 지혜가 빛나는 날이에요. 작은 돈을 아끼는 습관이 모여 든든한 여유로 돌아옵니다.",
+            "생각지 못한 작은 기쁨이나 선물 운이 들어와 있어요. 누군가에게 따뜻한 차 한 잔을 대접받거나 기분 좋은 혜택을 누릴 수 있어요.",
+            "금전 흐름이 잔잔하고 안정적인 하루예요. 당장 큰 욕심을 내기보다는 현재 가진 것에 감사하며 계획을 세우면 복이 들어옵니다.",
+            "필요한 물건을 합리적인 가격에 장만할 수 있는 알찬 날이에요. 쇼핑하기 전 꼭 필요한 목록만 메모해 두시면 더욱 현명한 소비가 됩니다.",
+            "주변 사람에게 베푼 작은 친절이 나중에 더 큰 복으로 돌아오는 날이에요. 따뜻한 말 한마디와 미소가 최고의 재산이 되어줍니다.",
+            "지갑을 정리하고 영수증을 비워보세요. 금전운의 흐름이 깨끗하게 정돈되면서 새로운 행운이 들어올 자리가 마련됩니다."
+        ];
+
+        const LUCKY_COLORS = [
+            "따뜻한 주황색", "싱그러운 연두색", "포근한 아이보리", "맑은 하늘색",
+            "화사한 노란색", "차분한 청록색", "고운 연분홍색", "든든한 남색"
+        ];
+
+        const LUCKY_NUMBERS = ["3번", "5번", "7번", "8번", "9번", "12번", "21번", "27번"];
+
+        // ==========================================
+        // 2. 상태 변수 및 화면 요소 참조
+        // ==========================================
+        let selectedZodiacId = "";
+        let currentResultTextForCopy = "";
+
+        const todayDateBadge = document.getElementById("today-date-badge");
+        const alertBox = document.getElementById("alert-box");
+        const alertMessage = document.getElementById("alert-message");
+
+        const inputSection = document.getElementById("input-section");
+        const resultSection = document.getElementById("result-section");
+
+        const zodiacGrid = document.getElementById("zodiac-grid");
+        const birthYearSelect = document.getElementById("birth-year");
+        const birthMonthSelect = document.getElementById("birth-month");
+        const birthDaySelect = document.getElementById("birth-day");
+
+        const checkFortuneBtn = document.getElementById("check-fortune-btn");
+        const copyResultBtn = document.getElementById("copy-result-btn");
+        const resetBtn = document.getElementById("reset-btn");
+
+        const copyModal = document.getElementById("copy-modal");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+
+        // ==========================================
+        // 3. 초기 화면 세팅 함수들
+        // ==========================================
+        
+        // 오늘 날짜 한국어 표시 (예: 2026년 11월 26일 목요일)
+        function renderTodayDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const date = now.getDate();
+            const dayNames = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+            const dayName = dayNames[now.getDay()];
+
+            todayDateBadge.textContent = `📅 ${year}년 ${month}월 ${date}일 ${dayName}`;
+        }
+
+        // 12지신 버튼 격자 생성
+        function renderZodiacButtons() {
+            zodiacGrid.innerHTML = "";
+            ZODIAC_LIST.forEach((zodiac) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.dataset.id = zodiac.id;
+                btn.className = "zodiac-btn flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border-2 border-slate-200 bg-[#FAF6EE] hover:border-[#EA580C] transition-all duration-150 cursor-pointer";
+                btn.innerHTML = `
+                    <span class="text-[36px] leading-tight mb-1">${zodiac.emoji}</span>
+                    <span class="text-[19px] font-extrabold text-slate-800">${zodiac.name}</span>
+                `;
+                btn.addEventListener("click", () => {
+                    selectZodiac(zodiac.id);
+                    hideAlert();
+                });
+                zodiacGrid.appendChild(btn);
+            });
+        }
+
+        // 띠 선택 상태 업데이트
+        function selectZodiac(zodiacId) {
+            selectedZodiacId = zodiacId;
+            const buttons = document.querySelectorAll(".zodiac-btn");
+            buttons.forEach((btn) => {
+                if (btn.dataset.id === zodiacId) {
+                    btn.classList.remove("border-slate-200", "bg-[#FAF6EE]");
+                    btn.classList.add("border-[#EA580C]", "bg-orange-100", "ring-2", "ring-[#EA580C]");
+                } else {
+                    btn.classList.remove("border-[#EA580C]", "bg-orange-100", "ring-2", "ring-[#EA580C]");
+                    btn.classList.add("border-slate-200", "bg-[#FAF6EE]");
+                }
+            });
+        }
+
+        // 출생 연도(1935~2005), 월(1~12), 일(1~31) 드롭다운 옵션 생성
+        function populateBirthSelects() {
+            // 40~60대 및 시니어 학습자를 위해 1935년부터 2005년까지 구성 (1965년 근처가 찾기 쉽도록 정렬)
+            for (let y = 1935; y <= 2005; y++) {
+                const option = document.createElement("option");
+                option.value = y;
+                option.textContent = `${y}년`;
+                birthYearSelect.appendChild(option);
+            }
+
+            for (let m = 1; m <= 12; m++) {
+                const option = document.createElement("option");
+                option.value = m;
+                option.textContent = `${m}월`;
+                birthMonthSelect.appendChild(option);
+            }
+
+            for (let d = 1; d <= 31; d++) {
+                const option = document.createElement("option");
+                option.value = d;
+                option.textContent = `${d}일`;
+                birthDaySelect.appendChild(option);
+            }
+        }
+
+        // 출생 연도를 선택하면 자동으로 띠 계산하여 선택해 주는 친절 기능
+        birthYearSelect.addEventListener("change", (e) => {
+            const year = parseInt(e.target.value, 10);
+            if (!isNaN(year)) {
+                // 서기 4년이 쥐띠 기준 ((year - 4) % 12)
+                const zodiacIndex = ((year - 4) % 12 + 12) % 12;
+                const matchedZodiac = ZODIAC_LIST[zodiacIndex];
+                if (matchedZodiac) {
+                    selectZodiac(matchedZodiac.id);
+                }
+            }
+            hideAlert();
+        });
+
+        birthMonthSelect.addEventListener("change", hideAlert);
+        birthDaySelect.addEventListener("change", hideAlert);
+
+        // ==========================================
+        // 4. 안내 메시지 및 운세 계산 로직
+        // ==========================================
+        function showAlert(msg) {
+            alertMessage.textContent = msg;
+            alertBox.classList.remove("hidden");
+            alertBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function hideAlert() {
+            alertBox.classList.add("hidden");
+        }
+
+        // 오늘 날짜 + 선택한 띠 + 생년월일을 조합해 고유한 숫자 시드 생성
+        function calculateFortuneSeed(zodiacIndex, year, month, day) {
+            const today = new Date();
+            const todayKey = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+            const userKey = (zodiacIndex + 1) * 37 + year * 13 + month * 7 + day * 3;
+            return Math.abs(todayKey + userKey);
+        }
+
+        // 운세 확인하기 버튼 클릭 이벤트
+        checkFortuneBtn.addEventListener("click", () => {
+            const year = birthYearSelect.value;
+            const month = birthMonthSelect.value;
+            const day = birthDaySelect.value;
+
+            if (!selectedZodiacId) {
+                showAlert("1단계에서 '나의 띠'를 먼저 눌러주세요!");
+                return;
+            }
+            if (!year) {
+                showAlert("2단계에서 '출생 연도'를 골라주세요!");
+                return;
+            }
+            if (!month) {
+                showAlert("2단계에서 '태어난 월'을 골라주세요!");
+                return;
+            }
+            if (!day) {
+                showAlert("2단계에서 '태어난 일'을 골라주세요!");
+                return;
+            }
+
+            hideAlert();
+
+            const zodiacIndex = ZODIAC_LIST.findIndex((z) => z.id === selectedZodiacId);
+            const zodiacObj = ZODIAC_LIST[zodiacIndex];
+            const seed = calculateFortuneSeed(zodiacIndex, parseInt(year, 10), parseInt(month, 10), parseInt(day, 10));
+
+            // 시드를 바탕으로 다채로우면서도 오늘 하루 일관된 운세 추출
+            const overall = OVERALL_MESSAGES[seed % OVERALL_MESSAGES.length];
+            const health = HEALTH_MESSAGES[(seed * 3 + 1) % HEALTH_MESSAGES.length];
+            const wealth = WEALTH_MESSAGES[(seed * 5 + 2) % WEALTH_MESSAGES.length];
+            const luckyColor = LUCKY_COLORS[(seed * 7 + 3) % LUCKY_COLORS.length];
+            const luckyNumber = LUCKY_NUMBERS[(seed * 11 + 4) % LUCKY_NUMBERS.length];
+
+            // 결과 화면에 데이터 채우기
+            document.getElementById("result-zodiac-emoji").textContent = zodiacObj.emoji;
+            document.getElementById("result-user-title").textContent = `${year}년 ${month}월 ${day}일생 ${zodiacObj.name}님`;
+            document.getElementById("result-overall").textContent = overall;
+            document.getElementById("result-health").textContent = health;
+            document.getElementById("result-wealth").textContent = wealth;
+            document.getElementById("result-lucky-color").textContent = luckyColor;
+            document.getElementById("result-lucky-number").textContent = luckyNumber;
+
+            // 공유(복사)용 텍스트 미리 준비
+            const dateText = todayDateBadge.textContent.replace("📅 ", "");
+            currentResultTextForCopy = 
+`🍀 [${dateText} 오늘의 운세]
+👤 ${year}년 ${month}월 ${day}일생 ${zodiacObj.name}
+
+🌟 오늘의 총운
+${overall}
+
+🌿 오늘의 건강운
+${health}
+
+💰 오늘의 재물운
+${wealth}
+
+🎁 오늘의 행운 포인트
+- 행운의 색깔: ${luckyColor}
+- 행운의 숫자: ${luckyNumber}
+
+오늘도 건강하고 행복한 하루 보내세요!`;
+
+            // 화면 전환 (입력 화면 숨기고 결과 화면 표시)
+            inputSection.classList.add("hidden");
+            resultSection.classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        // ==========================================
+        // 5. 복사하기 및 처음으로 돌아가기 기능
+        // ==========================================
+        copyResultBtn.addEventListener("click", () => {
+            try {
+                // 아이프레임 및 모바일 환경 호환성을 위해 임시 텍스트 영역 사용
+                const tempTextarea = document.createElement("textarea");
+                tempTextarea.value = currentResultTextForCopy;
+                tempTextarea.style.position = "fixed";
+                tempTextarea.style.left = "-9999px";
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                tempTextarea.setSelectionRange(0, 99999); // 모바일 기기 대응
+                
+                const successful = document.execCommand("copy");
+                document.body.removeChild(tempTextarea);
+
+                if (successful) {
+                    copyModal.classList.remove("hidden");
+                } else {
+                    showAlert("복사에 실패했습니다. 화면을 길게 눌러 직접 복사해 주세요.");
+                }
+            } catch (err) {
+                showAlert("복사 중 문제가 발생했습니다. 다시 한 번 눌러주세요.");
+            }
+        });
+
+        // 안내 모달 닫기
+        closeModalBtn.addEventListener("click", () => {
+            copyModal.classList.add("hidden");
+        });
+
+        // 모달 바깥 배경 클릭 시 닫기
+        copyModal.addEventListener("click", (e) => {
+            if (e.target === copyModal) {
+                copyModal.classList.add("hidden");
+            }
+        });
+
+        // 처음으로 돌아가기 버튼
+        resetBtn.addEventListener("click", () => {
+            hideAlert();
+            resultSection.classList.add("hidden");
+            inputSection.classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        // 페이지 로드 시 초기화 실행
+        window.addEventListener("DOMContentLoaded", () => {
+            renderTodayDate();
+            renderZodiacButtons();
+            populateBirthSelects();
+        });
+    </script>
+</body>
+</html>
